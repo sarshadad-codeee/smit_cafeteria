@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>SMIT Hyderabad Zone Cafeteria</title>
+<style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #1e3a8a; color: white; text-align: center; margin: 0; padding: 0; }
+    .container { padding: 20px; display: none; } /* Hidden until login */
+    .login-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: #1e3a8a; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 1000; }
+    
+    h1 { color: #39ff14; text-shadow: 0 0 10px rgba(57, 255, 20, 0.5); margin-bottom: 5px; }
+    p.subtitle { font-style: italic; color: #cbd5e1; margin-top: 0; margin-bottom: 30px; }
+    
+    .card { background: #0f172a; padding: 20px; margin: 15px; border-radius: 10px; border: 2px solid #39ff14; display: inline-block; vertical-align: top; width: 320px; box-shadow: 0 0 15px rgba(57, 255, 20, 0.2); }
+    
+    button { padding: 12px 20px; background: #39ff14; border: none; color: #0f172a; cursor: pointer; font-weight: bold; border-radius: 5px; margin: 5px; transition: 0.3s; }
+    button:hover { background: #32d611; box-shadow: 0 0 10px #39ff14; }
+    button:disabled { background: #166534; color: #aaa; cursor: not-allowed; box-shadow: none; }
+    
+    .btn-secondary { background: transparent; border: 1px solid #39ff14; color: #39ff14; }
+    .btn-secondary:hover { background: #39ff14; color: #0f172a; }
+    
+    input, select { padding: 12px; margin-bottom: 10px; width: 85%; box-sizing: border-box; background: #1e293b; border: 1px solid #39ff14; color: white; border-radius: 5px; }
+    
+    .menu-item { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid #1e3a8a; }
+    .menu-item:last-child { border-bottom: none; }
+    .menu-item span.price { color: #39ff14; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<div class="login-overlay" id="loginScreen">
+    <h1>SMIT Hyderabad Zone</h1>
+    <p class="subtitle">Saylani Mass IT Training Cafeteria</p>
+    <div class="card">
+        <h2>Login to System</h2>
+        <p>Please select your role:</p>
+        <button onclick="login('Owner')">Login as Owner</button>
+        <button class="btn-secondary" onclick="login('Employee')">Login as Employee</button>
+    </div>
+</div>
+
+<div class="container" id="mainDashboard">
+    <h1>SMIT Hyderabad Zone Cafeteria</h1>
+    <p class="subtitle">Saylani Mass IT Training</p>
+    <p style="color: #39ff14;">Logged in as: <span id="userRole"></span></p>
+
+    <div class="card">
+        <h2>Menu Options</h2>
+        <div class="menu-item"><span>Tea</span> <span class="price">50 PKR</span></div>
+        <div class="menu-item"><span>Coffee</span> <span class="price">150 PKR</span></div>
+        <div class="menu-item"><span>Cold Drink</span> <span class="price">100 PKR</span></div>
+        <div class="menu-item"><span>Pakoro</span> <span class="price">80 PKR</span></div>
+        <div class="menu-item"><span>Fruit Chat</span> <span class="price">120 PKR</span></div>
+        <div class="menu-item"><span>Juice</span> <span class="price">150 PKR</span></div>
+        <div class="menu-item"><span>Fruits</span> <span class="price">200 PKR</span></div>
+    </div>
+
+    <div class="card">
+        <h2>Place Order</h2>
+        <select id="item">
+            <option value="">-- Select Item --</option>
+            <option value="Tea">Tea</option>
+            <option value="Coffee">Coffee</option>
+            <option value="Cold Drink">Cold Drink</option>
+            <option value="Pakoro">Pakoro</option>
+            <option value="Fruit Chat">Fruit Chat</option>
+            <option value="Juice">Juice</option>
+            <option value="Fruits">Fruits</option>
+        </select>
+        <input id="qty" type="number" placeholder="Quantity" min="1" value="1">
+        <br>
+        <button onclick="order()" id="btn-order">Add to Order</button>
+        <h3 id="total" style="color: #39ff14;">Total: 0 PKR</h3>
+        
+        <hr style="border-color: #1e3a8a; margin: 15px 0;">
+        <button class="btn-secondary" onclick="alert('Printing Bill...')">Print Bill</button>
+        <button class="btn-secondary" onclick="alert('Redirecting to JazzCash Payment Gateway...')">JazzCash</button>
+        <button class="btn-secondary" onclick="alert('Redirecting to Easypaisa Payment Gateway...')">Easypaisa</button>
+        <button class="btn-secondary" onclick="alert('Cash Payment Recorded Successfully!')">Cash Payment</button>
+    </div>
+
+    <div class="card">
+        <h2>AI Analytics</h2>
+        <button onclick="loadAnalytics()" id="btn-analytics">Refresh Analytics</button>
+        <p id="prediction" style="font-weight:bold;">Predicted Demand: -</p>
+        <p id="trending" style="font-weight:bold;">Trending Item: -</p>
+    </div>
+
+    <div class="card">
+        <h2>AI Chatbot</h2>
+        <input id="msg" placeholder="Ask AI a question...">
+        <button onclick="chat()" id="btn-chat">Send</button>
+        <p id="reply" style="text-align: left; background: #1e293b; padding: 10px; border-radius: 5px; min-height: 20px;"></p>
+    </div>
+</div>
+
+<script>
+// Use the current domain for the API, so it works perfectly locally AND on the web!
+const API = window.location.origin;
+
+function login(role) {
+    document.getElementById("loginScreen").style.display = "none";
+    document.getElementById("mainDashboard").style.display = "block";
+    document.getElementById("userRole").innerText = role;
+    loadAnalytics(); // Load analytics only after login
+}
+
+async function loadAnalytics() {
+    let btn = document.getElementById("btn-analytics");
+    btn.innerText = "Loading...";
+    btn.disabled = true;
+    try {
+        let res = await fetch(`${API}/analytics`);
+        let data = await res.json();
+        document.getElementById("prediction").innerText = "Predicted Demand: " + data.prediction + " orders";
+        document.getElementById("trending").innerText = "Trending Item: " + data.trending;
+    } catch (e) {
+        document.getElementById("prediction").innerText = "Error loading analytics";
+    } finally {
+        btn.innerText = "Refresh Analytics";
+        btn.disabled = false;
+    }
+}
+
+async function order(){
+    let item=document.getElementById("item").value;
+    let qty=parseInt(document.getElementById("qty").value);
+    if (!item || isNaN(qty) || qty <= 0) return alert("Please select an item and valid quantity");
+
+    let btn = document.getElementById("btn-order");
+    btn.innerText = "Processing...";
+    btn.disabled = true;
+
+    try {
+        let res=await fetch(`${API}/order`, {
+            method:"POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({item: item, quantity: qty})
+        });
+        
+        if (!res.ok) {
+            let errorData = await res.json();
+            throw new Error(errorData.detail || "Server error");
+        }
+
+        let data=await res.json();
+        document.getElementById("total").innerText="Total: " + data.total + " PKR";
+        alert(`Order placed successfully for ${qty}x ${item}!\nTotal Bill: ${data.total} PKR`);
+    } catch (e) {
+        document.getElementById("total").innerText="Error placing order";
+        alert(e.message);
+    } finally {
+        btn.innerText = "Add to Order";
+        btn.disabled = false;
+    }
+}
+
+async function chat(){
+    let q=document.getElementById("msg").value;
+    if (!q) return;
+
+    let btn = document.getElementById("btn-chat");
+    btn.innerText = "Thinking...";
+    btn.disabled = true;
+
+    try {
+        let res=await fetch(`${API}/chat?q=`+encodeURIComponent(q));
+        let data=await res.json();
+        document.getElementById("reply").innerText=data.response;
+    } catch (e) {
+        document.getElementById("reply").innerText="Error connecting to AI. Make sure backend is running and API key is set.";
+    } finally {
+        btn.innerText = "Send";
+        btn.disabled = false;
+    }
+}
+</script>
+
+</body>
+</html>
